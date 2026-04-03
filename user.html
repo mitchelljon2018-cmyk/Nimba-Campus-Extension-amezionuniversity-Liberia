@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduLib Pro | Management Suite</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --primary: #6366f1; --accent: #10b981; --danger: #ef4444; --warning: #f59e0b;
+            --bg: #f8fafc; --sidebar: #0f172a; --card-bg: #ffffff;
+            --text-main: #1e293b; --text-muted: #64748b; --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--bg); color: var(--text-main); display: flex; margin: 0; height: 100vh; overflow: hidden; }
+
+        /* Sidebar Navigation */
+        .sidebar { width: 260px; background: var(--sidebar); color: #fff; padding: 30px 20px; display: flex; flex-direction: column; height: 100vh; }
+        .logo-branding { font-size: 18px; font-weight: 800; color: var(--primary); margin-bottom: 40px; letter-spacing: 1px; }
+        .nav-link-custom { padding: 12px 16px; border-radius: 12px; color: #94a3b8; cursor: pointer; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; transition: 0.3s; font-size: 14px; text-decoration: none; }
+        .nav-link-custom:hover, .nav-link-custom.active { background: rgba(255, 255, 255, 0.1); color: #fff; }
+        .nav-link-custom.active { background: var(--primary); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3); }
+        
+        .logout-box { margin-top: auto; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px; }
+        .btn-logout { color: #fca5a5; transition: 0.3s; }
+
+        /* Layout Main */
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .header-bar { padding: 15px 30px; background: white; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .content-area { flex: 1; padding: 30px; overflow-y: auto; }
+
+        /* Cards & Components */
+        .glass-card { background: white; border-radius: 16px; border: 1px solid var(--border); padding: 20px; margin-bottom: 20px; }
+        .stat-card { text-align: center; padding: 20px; }
+        .stat-card h2 { font-weight: 800; color: var(--primary); margin: 0; }
+        
+        /* Custom Table */
+        .table-custom { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        .table-custom thead th { color: var(--text-muted); font-size: 11px; text-transform: uppercase; padding: 12px 20px; border: none; }
+        .table-custom tbody tr { background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition: 0.2s; }
+        .table-custom tbody td { padding: 16px 20px; border: none; font-size: 14px; }
+
+        .action-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: #fff; cursor: pointer; transition: 0.2s; margin-left: 4px; }
+        .action-btn:hover { background: #f1f5f9; border-color: var(--primary); }
+        .btn-delete:hover { border-color: var(--danger); color: var(--danger); background: #fff1f2; }
+
+        /* Status Pills */
+        .status-pill { padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 800; }
+        .status-active { background: #eef2ff; color: var(--primary); }
+        .status-blocked { background: #fff1f2; color: var(--danger); }
+
+        /* Toast Notifications */
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+        .custom-toast { background: var(--sidebar); color: white; padding: 12px 20px; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 10px 15px rgba(0,0,0,0.1); animation: slideIn 0.3s ease; display: flex; align-items: center; gap: 12px; min-width: 280px; border-left: 4px solid var(--primary); }
+        
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .hidden { display: none !important; }
+        canvas { max-height: 200px; width: 100% !important; }
+    </style>
+</head>
+<body>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+   <aside class="sidebar">
+        <div class="logo-branding">EDULIB PRO</div>
+        
+        <nav class="flex-grow-1">
+            <div class="nav-link-custom active" onclick="switchTab('analyticsPage', this)">
+                <span>📈</span> Insights
+            </div>
+            <div class="nav-link-custom" onclick="switchTab('viewUsers', this)">
+                <span>📊</span> Database
+            </div>
+            <div class="nav-link-custom" onclick="switchTab('addUser', this)">
+                <span>➕</span> Add Member
+            </div>
+            
+            <hr style="border-color: rgba(255,255,255,0.1); margin: 20px 0;">
+            
+            <a href="event.html" class="nav-link-custom">
+                <span>🔔</span> System Events
+            </a>
+        </nav>
+
+        <div class="logout-box">
+            <a href="index.html" class="nav-link-custom btn-logout">
+                <span>🚪</span> Logout System
+            </a>
+        </div>
+    </aside>
+
+    <main class="main-wrapper">
+        <header class="header-bar">
+            <h1 id="pageTitle" class="h6 fw-bold mb-0">Management Dashboard</h1>
+            <div class="small text-muted" id="currentDate"></div>
+        </header>
+
+        <div class="content-area">
+            
+            <section id="analyticsPage">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3"><div class="glass-card stat-card"><small>Total Users</small><h2 id="statTotal">0</h2></div></div>
+                    <div class="col-md-3"><div class="glass-card stat-card"><small>Active Access</small><h2 id="statActive" class="text-success">0</h2></div></div>
+                    <div class="col-md-3"><div class="glass-card stat-card"><small>Restricted</small><h2 id="statDisabled" class="text-danger">0</h2></div></div>
+                    <div class="col-md-3"><div class="glass-card stat-card"><small>Yearly Growth</small><h2 class="text-primary">+14%</h2></div></div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4"><div class="glass-card"><h6>Role Mix</h6><canvas id="roleChart"></canvas></div></div>
+                    <div class="col-md-4"><div class="glass-card"><h6>Dept. Activity</h6><canvas id="radarChart"></canvas></div></div>
+                    <div class="col-md-4"><div class="glass-card"><h6>Account Status</h6><canvas id="stackedBarChart"></canvas></div></div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-8"><div class="glass-card"><h6>Registration Trend</h6><canvas id="lineChart"></canvas></div></div>
+                    <div class="col-md-4"><div class="glass-card"><h6>Status Density</h6><canvas id="polarAreaChart"></canvas></div></div>
+                </div>
+            </section>
+
+            <section id="viewUsers" class="hidden">
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr><th>Name & ID</th><th>Academic Status</th><th>Role</th><th>Access</th><th class="text-end">Actions</th></tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="addUser" class="hidden">
+                <div class="glass-card mx-auto" style="max-width: 600px;">
+                    <h5 class="fw-bold mb-4" id="formHeader">Register New Member</h5>
+                    <input type="hidden" id="editIdx" value="-1">
+                    <div class="row g-3">
+                        <div class="col-12"><label class="small fw-bold mb-1">Full Name</label><input type="text" id="uName" class="form-control" placeholder="John Doe"></div>
+                        <div class="col-md-6"><label class="small fw-bold mb-1">Role</label>
+                            <select id="uRole" class="form-select" onchange="handleRoleChange()">
+                                <option value="Student">Student</option>
+                                <option value="Administrator">Administrator</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6"><label class="small fw-bold mb-1">System ID</label><input type="text" id="uID" class="form-control bg-light fw-bold text-primary" readonly></div>
+                        
+                        <div class="col-12" id="studentStatusGroup">
+                            <label class="small fw-bold mb-1">Student Standing</label>
+                            <select id="uStatus" class="form-select">
+                                <option>Freshman</option><option>Sophomore</option><option>Junior</option><option>Senior</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12"><label class="small fw-bold mb-1">Department</label>
+                            <select id="uDept" class="form-select">
+                                <optgroup label="Public & Social Sciences">
+                                    <option>Public Administration</option>
+                                    <option>Political Science</option>
+                                    <option>Sociology</option>
+                                    <option>Criminal Justice</option>
+                                    <option>Social Work</option>
+                                </optgroup>
+                                <optgroup label="Business & Finance">
+                                    <option>Accounting</option>
+                                    <option>Economics</option>
+                                    <option>Business Management</option>
+                                    <option>Marketing</option>
+                                    <option>Finance</option>
+                                </optgroup>
+                                <optgroup label="Technology & Engineering">
+                                    <option>Computer Science</option>
+                                    <option>Information Technology</option>
+                                    <option>Cyber Security</option>
+                                    <option>Software Engineering</option>
+                                    <option>Data Analytics</option>
+                                </optgroup>
+                                <optgroup label="Applied Sciences & Arts">
+                                    <option>Nursing</option>
+                                    <option>Public Health</option>
+                                    <option>Mass Communication</option>
+                                    <option>Environmental Science</option>
+                                    <option>English Literature</option>
+                                </optgroup>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6"><label class="small fw-bold mb-1">Create Password</label><input type="password" id="uPass" class="form-control"></div>
+                        <div class="col-md-6"><label class="small fw-bold mb-1">Confirm Password</label><input type="password" id="uConfirmPass" class="form-control"></div>
+                    </div>
+                    <button onclick="saveUser()" class="btn btn-primary w-100 py-3 fw-bold mt-4" style="border-radius:12px;">Save Profile</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <div class="modal fade" id="detailsModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius: 16px; border: none;">
+                <div class="modal-header border-0 pb-0"><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body pt-0" id="modalContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let users = JSON.parse(localStorage.getItem('edulib_core_db')) || [];
+        let activeCharts = [];
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'custom-toast';
+            toast.style.borderLeftColor = type === 'danger' ? '#ef4444' : '#6366f1';
+            toast.innerHTML = `<span>${type === 'danger' ? '⚠️' : '✅'}</span> <div>${msg}</div>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        function handleRoleChange() {
+            const role = document.getElementById('uRole').value;
+            document.getElementById('studentStatusGroup').classList.toggle('hidden', role !== 'Student');
+            generateID();
+        }
+
+        function generateID() {
+            if(document.getElementById('editIdx').value !== "-1") return;
+            const prefix = document.getElementById('uRole').value === "Administrator" ? "ADM" : "STU";
+            const random = Math.floor(1000 + Math.random() * 9000);
+            document.getElementById('uID').value = `${prefix}-2026-${random}`;
+        }
+
+        function saveUser() {
+            const pass = document.getElementById('uPass').value;
+            const confirm = document.getElementById('uConfirmPass').value;
+            if(pass !== confirm) return showToast("Passwords do not match!", "danger");
+            if(!document.getElementById('uName').value || !pass) return showToast("Fill all fields", "danger");
+
+            const idx = parseInt(document.getElementById('editIdx').value);
+            const user = {
+                name: document.getElementById('uName').value,
+                id: document.getElementById('uID').value,
+                role: document.getElementById('uRole').value,
+                status: document.getElementById('uRole').value === 'Student' ? document.getElementById('uStatus').value : 'Staff',
+                dept: document.getElementById('uDept').value,
+                password: pass,
+                disabled: false
+            };
+
+            if(idx === -1) users.push(user); else users[idx] = user;
+            localStorage.setItem('edulib_core_db', JSON.stringify(users));
+            showToast("System updated successfully!");
+            setTimeout(() => location.reload(), 1000);
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = users.map((u, i) => `
+                <tr>
+                    <td><div class="fw-bold">${u.name}</div><div class="text-muted small">${u.id}</div></td>
+                    <td><div class="small fw-bold">${u.dept}</div><div class="text-muted" style="font-size:11px">${u.status}</div></td>
+                    <td><span class="badge bg-light text-primary border">${u.role}</span></td>
+                    <td><span class="status-pill ${u.disabled ? 'status-blocked' : 'status-active'}">${u.disabled ? 'RESTRICTED' : 'ACTIVE'}</span></td>
+                    <td class="text-end">
+                        <button class="action-btn" title="View Profile" onclick="viewDetails(${i})">👁️</button>
+                        <button class="action-btn" title="Toggle Access" onclick="toggleAccess(${i})">${u.disabled ? '🔓' : '🚫'}</button>
+                        <button class="action-btn btn-delete" title="Delete User" onclick="deleteUser(${i})">🗑️</button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        function deleteUser(i) {
+            if(confirm("Are you sure you want to delete " + users[i].name + "?")) {
+                users.splice(i, 1);
+                localStorage.setItem('edulib_core_db', JSON.stringify(users));
+                renderTable();
+                renderAnalytics();
+                showToast("User deleted from database", "danger");
+            }
+        }
+
+        function viewDetails(i) {
+            const u = users[i];
+            document.getElementById('modalContent').innerHTML = `
+                <div class="text-center mb-4"><div class="h4 fw-bold mb-0">${u.name}</div><div class="text-primary small fw-bold">${u.id}</div></div>
+                <div class="d-flex justify-content-between mb-2 small"><span>Role:</span><strong>${u.role}</strong></div>
+                <div class="d-flex justify-content-between mb-2 small"><span>Standing/Status:</span><strong>${u.status}</strong></div>
+                <div class="d-flex justify-content-between mb-2 small"><span>Department:</span><strong>${u.dept}</strong></div>
+                <div class="d-flex justify-content-between small"><span>Login Access:</span><span class="badge ${u.disabled ? 'bg-danger':'bg-success'}">${u.disabled ? 'Off':'On'}</span></div>
+            `;
+            new bootstrap.Modal(document.getElementById('detailsModal')).show();
+            showToast("Profile retrieved: " + u.id);
+        }
+
+        function toggleAccess(i) {
+            users[i].disabled = !users[i].disabled;
+            localStorage.setItem('edulib_core_db', JSON.stringify(users));
+            renderTable();
+            showToast(`Access updated for ${users[i].name}`);
+        }
+
+        function renderAnalytics() {
+            activeCharts.forEach(c => c.destroy());
+            activeCharts = [];
+            
+            const total = users.length;
+            document.getElementById('statTotal').innerText = total;
+            document.getElementById('statActive').innerText = users.filter(u => !u.disabled).length;
+            document.getElementById('statDisabled').innerText = users.filter(u => u.disabled).length;
+
+            const config = (ctx, type, data, options = {}) => {
+                const chart = new Chart(ctx, { type, data, options });
+                activeCharts.push(chart);
+            };
+
+            config('roleChart', 'doughnut', { labels: ['Students', 'Admins'], datasets: [{ data: [users.filter(u=>u.role==='Student').length, users.filter(u=>u.role==='Administrator').length], backgroundColor: ['#6366f1', '#10b981'], borderWidth: 0 }] }, { cutout: '75%' });
+            config('radarChart', 'radar', { labels: ['Usage', 'Activity', 'Attendance', 'Security'], datasets: [{ label: 'Performance', data: [85, 70, 90, 80], borderColor: '#6366f1', backgroundColor: 'rgba(99, 102, 241, 0.1)' }] }, { plugins: { legend: { display: false } } });
+            config('stackedBarChart', 'bar', { labels: ['PA', 'ACC', 'CS'], datasets: [{ label: 'Active', data: [5, 8, 2], backgroundColor: '#10b981' }, { label: 'Blocked', data: [1, 2, 0], backgroundColor: '#ef4444' }] }, { scales: { x: { stacked: true }, y: { stacked: true } } });
+            config('lineChart', 'line', { labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], datasets: [{ label: 'New Signups', data: [2, 5, 3, 7, total], borderColor: '#6366f1', tension: 0.4, fill: true, backgroundColor: 'rgba(99, 102, 241, 0.05)' }] });
+            config('polarAreaChart', 'polarArea', { labels: ['Fresh', 'Soph', 'Jun', 'Sen'], datasets: [{ data: [10, 15, 8, 12], backgroundColor: ['#6366f1', '#10b981', '#f59e0b', '#ef4444'] }] }, { plugins: { legend: { display: false } } });
+        }
+
+        function switchTab(id, el) {
+            document.querySelectorAll('.nav-link-custom').forEach(n => n.classList.remove('active'));
+            el.classList.add('active');
+            ['analyticsPage', 'viewUsers', 'addUser'].forEach(s => document.getElementById(s).classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            if(id === 'viewUsers') renderTable();
+            if(id === 'analyticsPage') renderAnalytics();
+            showToast("Switching to " + id.replace('Page', ''));
+        }
+
+        document.getElementById('currentDate').innerText = new Date().toDateString();
+        window.onload = () => { generateID(); renderAnalytics(); };
+    </script>
+</body>
+</html>
